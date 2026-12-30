@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IHL Career</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>⚽ IHL Career</h1>
+  <p id="cihaz"></p>
+
+  <section id="giris">
+    <button id="googleBtn">Google ile giriş yap</button>
+  </section>
+
+  <section id="olustur" hidden>
+    <h2>Futbolcunu oluştur</h2>
+    <div id="uc"></div>
+    <label>İsim <input id="isim" maxlength="20"></label>
+    <label>Forma no <input id="no" type="number" min="1" max="99" value="10"></label>
+    <label>Yaş (tek oyunculu) <input id="yas" type="number" min="15" max="34" value="16"></label>
+    <label>Ten <input id="ten" type="color" value="#d9a066"></label>
+    <label>Saç <input id="sac" type="color" value="#2b1b0e"></label>
+    <label>Göz <input id="goz" type="color" value="#2e7dff"></label>
+    <label>Forma <input id="forma" type="color" value="#e30a17"></label>
+    <label>Krampon <input id="krampon" type="color" value="#ffee00"></label>
+    <label>Boy (cm) <input id="boy" type="range" min="160" max="200" value="178"></label>
+    <label>Ülke <select id="ulke"></select></label>
+    <label>Altyapı takımı <select id="takim"></select></label>
+    <button id="basla">Kariyere başla</button>
+  </section>
+
+  <section id="kariyer" hidden>
+    <h2 id="baslik"></h2>
+    <div id="bilgi"></div>
+    <div id="haber"></div>
+    <div id="mac" hidden>
+      <h3 id="skor"></h3>
+      <div id="bar"><div id="mavi"></div></div>
+      <button id="vur">BAS! ⚡</button>
+    </div>
+    <p id="mesaj"></p>
+    <button id="oyna">Maçı başlat</button>
+  </section>
+
+  <footer>Yayın Kurulu: Fikret Katı</footer>
+  <script type="module" src="oyun.js"></script>
+</body>
+</html>
