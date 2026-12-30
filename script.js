@@ -953,4 +953,148 @@ function initStadium3D() {
 }
 function toggleStadiumLight() { state.nightMode = !state.nightMode; if (!stadiumScene) return; stadiumScene.background.set(state.nightMode ? 0x060b16 : 0x38bdf8); stadiumSun.intensity = state.nightMode ? 1.1 : 1.9; }
 function resizeStadium() { const c = document.getElementById("stadium-preview-container"); if (!c || !stadiumRenderer) return; stadiumCamera.aspect = c.clientWidth / 470; stadiumCamera.updateProjectionMatrix(); stadiumRenderer.setSize(c.clientWidth, 470); }
+
 function upgradeStadium() { if (state.stadiumLevel >= STADIUM_LEVELS.length - 1) return; const cost = STADIUM_LEVELS[state.stadiumLevel].cost; if (state.money < cost) { alert(`${cost.toLocaleString("tr-TR")} ₺ gerekiyor.`); return; } state.stadiumLevel++; rebuildStadiumByLevel(); changeMoney(-cost, "Stadyum Geliştirme"); }
+// =========================================================
+// TEK ORTAK SUNUCU & CANLI OYUNCU LİSTESİ
+// =========================================================
+function ensureOnlinePlayersUI() {
+  let box = document.getElementById("online-players-box");
+  if (box) return box;
+
+  box = document.createElement("div");
+  box.id = "online-players-box";
+  box.style.cssText = `
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    width: 220px;
+    max-height: 260px;
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(34, 197, 94, 0.6);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: #f8fafc;
+    font-size: 13px;
+    z-index: 9999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  `;
+  box.innerHTML = `
+    <div style="font-weight:800;color:#4ade80;margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>🌍 Ortak Sunucu</span>
+      <span id="online-panel-count">0</span>
+    </div>
+    <div id="online-players-list" style="display:flex;flex-direction:column;gap:4px;"></div>
+  `;
+  document.body.appendChild(box);
+  return box;
+}
+
+function connectSharedServer() {
+  if (!currentUser) return;
+  ensureOnlinePlayersUI();
+
+  const myOnlineRef = db.ref(`online/${currentUser.uid}`);
+  myOnlineRef.set({
+    name: state.name || currentUser.displayName || "Oyuncu",
+    team: state.team || "Karabük Gençlik",
+    rating: state.rating || 45,
+    at: Date.now()
+  });
+  myOnlineRef.onDisconnect().remove();
+
+  if (onlineRefConnected) return;
+  onlineRefConnected = true;
+
+  // Tüm çevrimiçi oyuncuları canlı olarak dinle ve ekrana yaz
+  db.ref("online").on("value", (snap) => {
+    const count = snap.numChildren() || 0;
+    const countEl = document.getElementById("online-count");
+    if (countEl) countEl.textContent = count;
+
+    const panelCount = document.getElementById("online-panel-count");
+    if (panelCount) panelCount.textContent = count;
+
+    const listEl = document.getElementById("online-players-list");
+    if (!listEl) return;
+
+    const players = [];
+    snap.forEach((child) => {
+      const p = child.val();
+      if (p) players.push({ uid: child.key, ...p });
+    });
+
+    if (players.length === 0) {
+      listEl.innerHTML = `<div style="color:#94a3b8;font-size:12px;">Kimse çevrimiçi değil</div>`;
+      return;
+    }
+
+    listEl.innerHTML = players
+      .map((p) => {
+        const isMe = currentUser && p.uid === currentUser.uid;
+        return `<div style="padding:4px 6px;border-radius:6px;background:${isMe ? "rgba(34,197,94,0.22)" : "rgba(255,255,255,0.06)"};display:flex;justify-content:space-between;align-items:center;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🟢 ${p.name}${isMe ? " (Sen)" : ""}</span>
+          <small style="color:#facc15;margin-left:6px;">${p.rating || 45}</small>
+        </div>`;
+      })
+      .join("");
+  });
+
+  // Ortak sohbet odaları (tek sunucu)
+  ["Genel", "Transfer", "Maç"].forEach((room) => {
+    db.ref(`chat/${room}`).limitToLast(50).on("value", (snap) => {
+      const arr = [];
+      snap.forEach((child) => arr.push(child.val()));
+      state.chatHistory[room] = arr;
+      if (state.chatRoom === room) renderChat();
+    });
+  });
+
+  // Ortak yayın ihalesi
+  db.ref("auction").on("value", (snap) => {
+    const data = snap.val();
+    if (!data) {
+      db.ref("auction").set({
+        leader: state.auctionLeader,
+        bid: state.auctionBid,
+        channels: BROADCAST_CHANNELS
+      });
+      return;
+    }
+    state.auctionLeader = data.leader || state.auctionLeader;
+    state.auctionBid = data.bid || state.auctionBid;
+    if (Array.isArray(data.channels)) BROADCAST_CHANNELS = data.channels;
+    renderBroadcastChannels();
+  });
+}
+
+// Çok Oyunculu'ya tıklanınca direkt tek ortak sunucuya at
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById("btn-mode-single").classList.toggle("active", mode === "single");
+  document.getElementById("btn-mode-multi").classList.toggle("active", mode === "multi");
+  document.getElementById("age-group").style.display = mode === "single" ? "flex" : "none";
+  onCountryChange();
+
+  if (mode === "multi") {
+    if (!currentUser) {
+      alert("Önce Google ile giriş yapmalısın!");
+      return;
+    }
+    if (!state.name) {
+      const nameInput = document.getElementById("player-name");
+      state.name = (nameInput && nameInput.value.trim()) || currentUser.displayName || "Oyuncu";
+    }
+    state.country = document.getElementById("country-select").value || "Türkiye";
+    state.league = document.getElementById("league-select").value || "TFF 3. Lig";
+    state.team = document.getElementById("team-select").value || "Karabük Gençlik";
+    state.instaHandle = "@" + state.name.toLowerCase().replace(/[^a-z0-9]/g, "") + "." + state.number;
+
+    buildFixtures();
+    generateNewQuota();
+    savePlayerData();
+    connectSharedServer();
+    showLoadingScreen("game-screen", "Ortak Sunucu", "Herkesle aynı sunucuya bağlanılıyor...");
+  }
+}
