@@ -206,11 +206,35 @@ async function loadPlayerData() {
   }
 }
 
+function resetCareer() {
+  state.matchesPlayed = 0;
+  state.day = 1;
+  state.goals = 0;
+  state.assists = 0;
+  state.money = 5000;
+  state.fans = 100;
+  state.rating = 45;
+  state.pace = 45; state.shot = 45; state.pass = 45;
+  state.dribble = 45; state.phys = 45; state.def = 45;
+  state.stamina = 100;
+  state.stadiumLevel = 0;
+  state.ownedItems = [];
+  state.instaPosts = [];
+  state.bankLog = [];
+  state.loveStatus = "Bekar";
+  state.partner = "Yok";
+  state.loveScore = 0;
+  state.weddingDone = false;
+  state.activeSponsor = null;
+  if (currentUser) {
+    db.ref(`players/${currentUser.uid}`).remove();
+  }
+}
+
 function connectSharedServer() {
   if (onlineRefConnected || !currentUser) return;
   onlineRefConnected = true;
 
-  // Çevrimiçi oyuncu sayısı
   const myOnlineRef = db.ref(`online/${currentUser.uid}`);
   myOnlineRef.set({ name: state.name || currentUser.displayName || "Oyuncu", at: Date.now() });
   myOnlineRef.onDisconnect().remove();
@@ -219,7 +243,6 @@ function connectSharedServer() {
     if (el) el.textContent = snap.numChildren() || 1;
   });
 
-  // Ortak Sohbet (Genel / Transfer / Maç)
   ["Genel", "Transfer", "Maç"].forEach((room) => {
     db.ref(`chat/${room}`).limitToLast(50).on("value", (snap) => {
       const arr = [];
@@ -229,7 +252,6 @@ function connectSharedServer() {
     });
   });
 
-  // Ortak Yayın İhalesi
   db.ref("auction").on("value", (snap) => {
     const data = snap.val();
     if (!data) {
@@ -268,27 +290,39 @@ async function signInWithGoogle() {
     document.getElementById("auth-screen").classList.remove("active");
 
     if (hasSave) {
-      buildFixtures();
-      renderSponsors();
-      renderMarket();
-      if (state.ownedItems.length) {
-        document.getElementById("owned-assets").textContent = state.ownedItems.map((oid) => MARKET_ITEMS.find((x) => x.id === oid)?.name).filter(Boolean).join(", ");
+      const wantContinue = confirm(
+        `Kayıtlı kariyerin bulundu (${state.matchesPlayed + 1}. Hafta - ${state.team}).\n\n` +
+        `TAMAM = Kaldığın yerden devam et\nİPTAL = Sil ve 1. Haftadan sıfırdan başla`
+      );
+
+      if (wantContinue) {
+        buildFixtures();
+        renderSponsors();
+        renderMarket();
+        if (state.ownedItems.length) {
+          document.getElementById("owned-assets").textContent = state.ownedItems
+            .map((oid) => MARKET_ITEMS.find((x) => x.id === oid)?.name)
+            .filter(Boolean).join(", ");
+        }
+        document.getElementById("insta-handle").textContent = state.instaHandle;
+        document.getElementById("insta-post-count").textContent = state.instaPosts.length;
+        updateLoveUI("Kayıtlı kariyerin yüklendi!");
+        connectSharedServer();
+        showLoadingScreen("game-screen", "Futbol Yaşamı Online", "Kayıtlı kariyerin buluttan yükleniyor...");
+        return;
+      } else {
+        resetCareer();
       }
-      document.getElementById("insta-handle").textContent = state.instaHandle;
-      document.getElementById("insta-post-count").textContent = state.instaPosts.length;
-      updateLoveUI("Kayıtlı kariyerin yüklendi!");
-      connectSharedServer();
-      showLoadingScreen("game-screen", "Futbol Yaşamı Online", "Kayıtlı kariyerin buluttan yükleniyor...");
-    } else {
-      const nameInput = document.getElementById("player-name");
-      if (nameInput && !nameInput.value.trim() && currentUser.displayName) {
-        nameInput.value = currentUser.displayName;
-      }
-      document.getElementById("google-user-label").textContent =
-        `Google Hesabı: ${currentUser.displayName || currentUser.email}`;
-      connectSharedServer();
-      showLoadingScreen("setup-screen", "Futbol Yaşamı Online", "Google hesabın bağlanıyor...");
     }
+
+    const nameInput = document.getElementById("player-name");
+    if (nameInput && !nameInput.value.trim() && currentUser.displayName) {
+      nameInput.value = currentUser.displayName;
+    }
+    document.getElementById("google-user-label").textContent =
+      `Google Hesabı: ${currentUser.displayName || currentUser.email}`;
+    connectSharedServer();
+    showLoadingScreen("setup-screen", "Futbol Yaşamı Online", "Yeni kariyer hazırlanıyor...");
   } catch (error) {
     console.error("Google giriş hatası:", error);
     alert("Google ile giriş yapılamadı: " + error.message);
@@ -512,12 +546,24 @@ function applyTeamKit() {
 }
 
 function buildFixtures() {
-  const teams = ((WORLD_DATA[state.country] && WORLD_DATA[state.country][state.league]) || ["Ovacık Spor"]).filter((t) => t !== state.team);
+  const teams = ((WORLD_DATA[state.country] && WORLD_DATA[state.country][state.league]) || ["Ovacık Spor"])
+    .filter((t) => t !== state.team);
   state.fixtures = [];
-  for (let i = 0; i < 6; i++) state.fixtures.push({ week: state.matchesPlayed + i + 1, opponent: teams[i % teams.length] || "Ereğli Belediye", home: i % 2 === 0 });
+  for (let i = 0; i < 6; i++) {
+    const oppIndex = (state.matchesPlayed + i) % teams.length;
+    state.fixtures.push({
+      week: state.matchesPlayed + i + 1,
+      opponent: teams[oppIndex] || "Ereğli Belediye",
+      home: (state.matchesPlayed + i) % 2 === 0
+    });
+  }
   state.opponent = state.fixtures[0].opponent;
   const el = document.getElementById("fixture-list");
-  if (el) el.innerHTML = state.fixtures.map((f, idx) => `<div class="fixture-item" style="${idx === 0 ? 'border-color:#22c55e;' : ''}"><b>${f.week}. Hafta</b> • ${f.home ? "EV" : "DEP"}<br>${f.home ? `${state.team} vs ${f.opponent}` : `${f.opponent} vs ${state.team}`}</div>`).join("");
+  if (el) {
+    el.innerHTML = state.fixtures
+      .map((f, idx) => `<div class="fixture-item" style="${idx === 0 ? 'border-color:#22c55e;' : ''}"><b>${f.week}. Hafta</b> • ${f.home ? "EV" : "DEP"}<br>${f.home ? `${state.team} vs ${f.opponent}` : `${f.opponent} vs ${state.team}`}</div>`)
+      .join("");
+  }
 }
 
 function startGame() {
@@ -908,4 +954,3 @@ function initStadium3D() {
 function toggleStadiumLight() { state.nightMode = !state.nightMode; if (!stadiumScene) return; stadiumScene.background.set(state.nightMode ? 0x060b16 : 0x38bdf8); stadiumSun.intensity = state.nightMode ? 1.1 : 1.9; }
 function resizeStadium() { const c = document.getElementById("stadium-preview-container"); if (!c || !stadiumRenderer) return; stadiumCamera.aspect = c.clientWidth / 470; stadiumCamera.updateProjectionMatrix(); stadiumRenderer.setSize(c.clientWidth, 470); }
 function upgradeStadium() { if (state.stadiumLevel >= STADIUM_LEVELS.length - 1) return; const cost = STADIUM_LEVELS[state.stadiumLevel].cost; if (state.money < cost) { alert(`${cost.toLocaleString("tr-TR")} ₺ gerekiyor.`); return; } state.stadiumLevel++; rebuildStadiumByLevel(); changeMoney(-cost, "Stadyum Geliştirme"); }
-
