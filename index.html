@@ -158,6 +158,7 @@
         <button class="nav-btn" onclick="showTab('tab-underground', this)">🎲 Bahis & Mafya</button>
         <button class="nav-btn" onclick="showTab('tab-broadcast', this)">📺 Yayın İhalesi</button>
         <button class="nav-btn" onclick="showTab('tab-chat', this)">💬 Online Sohbet</button>
+        <button class="nav-btn" onclick="showTab('tab-players', this)">👥 Oyuncular</button>
       </nav>
 
       <section class="content-area">
@@ -498,6 +499,19 @@
             <button class="btn-primary" onclick="sendChat()">Gönder</button>
           </div>
         </div>
+
+        <!-- OYUNCULAR -->
+        <div id="tab-players" class="tab-panel">
+          <div class="page-head">
+            <h2>👥 Çevrimiçi Oyuncular</h2>
+            <span class="badge-live">🟢 <b id="players-tab-count">0</b> Aktif</span>
+          </div>
+          <div class="card glass">
+            <div id="players-tab-list" style="display:flex;flex-direction:column;gap:8px;">
+              <p class="muted-text">Oyuncular yükleniyor...</p>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -517,3 +531,4 @@
   <script src="script.js"></script>
 </body>
 </html>
+

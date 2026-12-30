@@ -170,7 +170,7 @@ const state = {
 };
 
 // =========================================================
-// FIREBASE OTOMATİK KAYIT & ORTAK SUNUCU
+// FIREBASE OTOMATİK KAYIT, ORTAK SUNUCU & OYUNCULAR SEKMESİ
 // =========================================================
 function savePlayerData() {
   if (!currentUser) return;
@@ -187,6 +187,12 @@ function savePlayerData() {
     updatedAt: Date.now()
   };
   db.ref(`players/${currentUser.uid}`).set(payload).catch((e) => console.error("Kayıt hatası:", e));
+  db.ref(`online/${currentUser.uid}`).update({
+    name: state.name || currentUser.displayName || "Oyuncu",
+    team: state.team || "Karabük Gençlik",
+    rating: state.rating || 45,
+    at: Date.now()
+  }).catch(() => {});
 }
 
 async function loadPlayerData() {
@@ -231,17 +237,67 @@ function resetCareer() {
   }
 }
 
+function renderPlayersTab(snap) {
+  const countEl = document.getElementById("players-tab-count");
+  const listEl = document.getElementById("players-tab-list");
+  if (!listEl) return;
+
+  const players = [];
+  snap.forEach((child) => {
+    const p = child.val();
+    if (p) players.push({ uid: child.key, ...p });
+  });
+
+  if (countEl) countEl.textContent = players.length;
+
+  if (players.length === 0) {
+    listEl.innerHTML = `<p class="muted-text">Şu an çevrimiçi oyuncu yok.</p>`;
+    return;
+  }
+
+  players.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+  listEl.innerHTML = players
+    .map((p) => {
+      const isMe = currentUser && p.uid === currentUser.uid;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;background:${isMe ? "rgba(34,197,94,0.18)" : "rgba(255,255,255,0.06)"};border:1px solid ${isMe ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.08)"};">
+          <div>
+            <strong style="color:#f8fafc;">🟢 ${p.name || "Oyuncu"}${isMe ? " (Sen)" : ""}</strong>
+            <div class="muted-text" style="font-size:12px;">🛡️ ${p.team || "Takım Yok"}</div>
+          </div>
+          <span class="badge-gold">⭐ ${p.rating || 45}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function connectSharedServer() {
-  if (onlineRefConnected || !currentUser) return;
-  onlineRefConnected = true;
+  if (!currentUser) return;
 
   const myOnlineRef = db.ref(`online/${currentUser.uid}`);
-  myOnlineRef.set({ name: state.name || currentUser.displayName || "Oyuncu", at: Date.now() });
-  myOnlineRef.onDisconnect().remove();
-  db.ref("online").on("value", (snap) => {
-    const el = document.getElementById("online-count");
-    if (el) el.textContent = snap.numChildren() || 1;
+  db.ref(".info/connected").on("value", (snap) => {
+    if (snap.val() === true) {
+      myOnlineRef.onDisconnect().remove();
+      myOnlineRef.set({
+        name: state.name || currentUser.displayName || "Oyuncu",
+        team: state.team || "Karabük Gençlik",
+        rating: state.rating || 45,
+        at: Date.now()
+      }).catch((err) => console.error("Online yazma hatası:", err));
+    }
   });
+
+  if (onlineRefConnected) return;
+  onlineRefConnected = true;
+
+  db.ref("online").on("value", (snap) => {
+    const count = snap.numChildren() || 0;
+    const countEl = document.getElementById("online-count");
+    if (countEl) countEl.textContent = count;
+    renderPlayersTab(snap);
+  }, (err) => console.error("Online okuma hatası:", err));
 
   ["Genel", "Transfer", "Maç"].forEach((room) => {
     db.ref(`chat/${room}`).limitToLast(50).on("value", (snap) => {
@@ -516,7 +572,29 @@ function setMode(mode) {
   document.getElementById("btn-mode-multi").classList.toggle("active", mode === "multi");
   document.getElementById("age-group").style.display = mode === "single" ? "flex" : "none";
   onCountryChange();
+
+  if (mode === "multi") {
+    if (!currentUser) {
+      alert("Önce Google ile giriş yapmalısın!");
+      return;
+    }
+    if (!state.name) {
+      const nameInput = document.getElementById("player-name");
+      state.name = (nameInput && nameInput.value.trim()) || currentUser.displayName || "Oyuncu";
+    }
+    state.country = document.getElementById("country-select").value || "Türkiye";
+    state.league = document.getElementById("league-select").value || "TFF 3. Lig";
+    state.team = document.getElementById("team-select").value || "Karabük Gençlik";
+    state.instaHandle = "@" + state.name.toLowerCase().replace(/[^a-z0-9]/g, "") + "." + state.number;
+
+    buildFixtures();
+    generateNewQuota();
+    savePlayerData();
+    connectSharedServer();
+    showLoadingScreen("game-screen", "Ortak Sunucu", "Herkesle aynı sunucuya bağlanılıyor...");
+  }
 }
+
 function populateCountries() {
   const sel = document.getElementById("country-select"); sel.innerHTML = "";
   Object.keys(WORLD_DATA).forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
@@ -953,68 +1031,4 @@ function initStadium3D() {
 }
 function toggleStadiumLight() { state.nightMode = !state.nightMode; if (!stadiumScene) return; stadiumScene.background.set(state.nightMode ? 0x060b16 : 0x38bdf8); stadiumSun.intensity = state.nightMode ? 1.1 : 1.9; }
 function resizeStadium() { const c = document.getElementById("stadium-preview-container"); if (!c || !stadiumRenderer) return; stadiumCamera.aspect = c.clientWidth / 470; stadiumCamera.updateProjectionMatrix(); stadiumRenderer.setSize(c.clientWidth, 470); }
-
 function upgradeStadium() { if (state.stadiumLevel >= STADIUM_LEVELS.length - 1) return; const cost = STADIUM_LEVELS[state.stadiumLevel].cost; if (state.money < cost) { alert(`${cost.toLocaleString("tr-TR")} ₺ gerekiyor.`); return; } state.stadiumLevel++; rebuildStadiumByLevel(); changeMoney(-cost, "Stadyum Geliştirme"); }
-// Alttaki kutu varsa temizle
-const oldBox = document.getElementById("online-players-box");
-if (oldBox) oldBox.remove();
-
-function connectSharedServer() {
-  if (!currentUser) return;
-
-  const myOnlineRef = db.ref(`online/${currentUser.uid}`);
-
-  // Firebase'e gerçekten bağlandığında kendini online olarak yaz
-  db.ref(".info/connected").on("value", (snap) => {
-    if (snap.val() === true) {
-      myOnlineRef.onDisconnect().remove();
-      myOnlineRef.set({
-        name: state.name || currentUser.displayName || "Oyuncu",
-        team: state.team || "Karabük Gençlik",
-        rating: state.rating || 45,
-        at: Date.now()
-      }).catch((err) => {
-        console.error("Online yazma hatası (Kuralları kontrol et):", err);
-      });
-    }
-  });
-
-  if (onlineRefConnected) return;
-  onlineRefConnected = true;
-
-  // Çevrimiçi oyuncu sayısını canlı güncelle
-  db.ref("online").on("value", (snap) => {
-    const count = snap.numChildren() || 0;
-    const countEl = document.getElementById("online-count");
-    if (countEl) countEl.textContent = count;
-  }, (err) => {
-    console.error("Online okuma hatası (Kuralları kontrol et):", err);
-  });
-
-  // Ortak sohbet odaları
-  ["Genel", "Transfer", "Maç"].forEach((room) => {
-    db.ref(`chat/${room}`).limitToLast(50).on("value", (snap) => {
-      const arr = [];
-      snap.forEach((child) => arr.push(child.val()));
-      state.chatHistory[room] = arr;
-      if (state.chatRoom === room) renderChat();
-    });
-  });
-
-  // Ortak yayın ihalesi
-  db.ref("auction").on("value", (snap) => {
-    const data = snap.val();
-    if (!data) {
-      db.ref("auction").set({
-        leader: state.auctionLeader,
-        bid: state.auctionBid,
-        channels: BROADCAST_CHANNELS
-      });
-      return;
-    }
-    state.auctionLeader = data.leader || state.auctionLeader;
-    state.auctionBid = data.bid || state.auctionBid;
-    if (Array.isArray(data.channels)) BROADCAST_CHANNELS = data.channels;
-    renderBroadcastChannels();
-  });
-}
