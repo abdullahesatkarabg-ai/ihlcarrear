@@ -1,91 +1,519 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IHL Career</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Futbol Yaşamı Online — Ultimate</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
-  <canvas id="arka"></canvas>
-  <main>
-    <h1>⚽ IHL CAREER</h1>
+  <canvas id="bg-canvas"></canvas>
 
-    <section id="giris" class="kart">
-      <div class="top">⚽</div>
-      <button id="googleBtn">Google ile giriş yap</button>
-    </section>
-
-    <section id="adEkrani" class="kart" hidden>
-      <h2>Futbolcunun adı ne?</h2>
-      <input id="isim" maxlength="20">
-      <button id="adBtn">Devam ➜</button>
-    </section>
-
-    <section id="menu" class="kart" hidden>
-      <h2 id="selam"></h2>
-      <button id="tek">👤 Tek Oyunculu</button>
-      <button id="cok" class="mor">🌍 Çok Oyunculu</button>
-    </section>
-
-    <section id="olustur" class="kart" hidden>
-      <h2>Futbolcunu tasarla</h2>
-      <div id="uc"></div>
-      <div class="izgara">
-        <label>Ten <input id="ten" type="color" value="#d9a066"></label>
-        <label>Saç <input id="sac" type="color" value="#2b1b0e"></label>
-        <label>Göz <input id="goz" type="color" value="#2e7dff"></label>
-        <label>Forma <input id="forma" type="color" value="#e30a17"></label>
-        <label>Krampon <input id="krampon" type="color" value="#ffee00"></label>
-        <label>Boy <input id="boy" type="range" min="160" max="200" value="178"></label>
-        <label>Forma no <input id="no" type="number" min="1" max="99" value="10"></label>
-        <label>Yaş <input id="yas" type="number" min="15" max="34" value="16"></label>
-        <label>Mevki <select id="mevki"></select></label>
-        <label>Ülke <select id="ulke"></select></label>
-        <label>Takım <select id="takim"></select></label>
+  <!-- 1) GOOGLE GİRİŞ EKRANI -->
+  <div id="auth-screen" class="screen active">
+    <div class="auth-wrapper">
+      <div class="auth-card glass">
+        <div class="brand-logo auth-logo">⚽</div>
+        <h1>Futbol Yaşamı Online</h1>
+        <p class="subtitle">Kariyerini otomatik kaydetmek ve ortak online sunucuya bağlanmak için giriş yap.</p>
+        <button class="btn-google" onclick="signInWithGoogle()">
+          <span class="g-badge">G</span>
+          Google ile Giriş Yap
+        </button>
+        <p class="muted-text" style="font-size:11px;margin-top:12px;">
+          Tüm ilerlemen Firebase bulut sunucusuna otomatik olarak kaydedilir.
+        </p>
       </div>
-      <button id="basla">Kariyere başla 🚀</button>
-    </section>
+    </div>
+  </div>
 
-    <section id="kariyer" class="kart" hidden>
-      <h2 id="baslik"></h2>
-      <div id="sahip"></div>
-      <div id="bilgi" class="izgara"></div>
-      <div id="haber"></div>
-      <div id="teklif" class="satir"></div>
-      <div id="mac" hidden>
-        <h3 id="skor"></h3>
-        <div id="bar"><div id="mavi"></div><span id="topcuk">⚽</span></div>
-        <button id="vur">BAS! ⚡</button>
+  <!-- 2) 5 SANİYELİK LOADING EKRANI -->
+  <div id="loading-screen" class="screen">
+    <div class="auth-wrapper">
+      <div class="loading-card glass">
+        <div class="brand-logo auth-logo loading-spin">⚽</div>
+        <h2 id="loading-title">Futbol Yaşamı Online</h2>
+        <p id="loading-tip" class="muted-text">Soyunma odası hazırlanıyor...</p>
+        <div class="loading-bar-track">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <b id="loading-pct">%0</b>
       </div>
-      <p id="mesaj"></p>
-      <button id="oyna">▶ Maçı başlat</button>
-      <div class="satir">
-        <button id="antrenman">🏋️ Antrenman</button>
-        <button id="dinlen">😴 Dinlen</button>
-        <button id="gece" class="mor">🌃 Gece hayatı</button>
-      </div>
-      <h3>🛒 Mağaza</h3>
-      <div id="magaza" class="satir"></div>
-      <h3>🏆 Puan durumu</h3>
-      <table id="tablo"></table>
-      <button id="don" class="mor">Ana menü</button>
-    </section>
+    </div>
+  </div>
 
-    <section id="lobi" class="kart" hidden>
-      <h2>🌍 Altyapı lobisi</h2>
-      <select id="lTakim"></select>
-      <div id="yerler" class="satir"></div>
-      <div id="mesajlar"></div>
-      <input id="yazi" maxlength="100" placeholder="Mesaj yaz">
-      <button id="gonder">Gönder</button>
-      <button id="lDon" class="mor">Ana menü</button>
-    </section>
-  </main>
-  <div id="gol">GOOOL!</div>
-  <footer>Yayın Kurulu: Fikret Katı</footer>
-  <script src="arkaplan.js"></script>
-  <script type="module" src="oyun.js"></script>
-  <script type="module" src="online.js"></script>
+  <!-- 3) GİRİŞ / KARAKTER OLUŞTURMA EKRANI -->
+  <div id="setup-screen" class="screen">
+    <div class="setup-layout">
+      <div class="setup-panel glass">
+        <div class="brand-header">
+          <div class="brand-logo">⚽</div>
+          <div>
+            <h1>Futbol Yaşamı Online</h1>
+            <p class="subtitle" id="google-user-label">Google Hesabı Bağlı • Karakterini Oluştur</p>
+          </div>
+        </div>
+
+        <div class="mode-switch">
+          <button id="btn-mode-single" class="mode-btn active" onclick="setMode('single')">🎮 Tek Oyunculu</button>
+          <button id="btn-mode-multi" class="mode-btn" onclick="setMode('multi')">🌍 Çok Oyunculu (Online)</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="player-name">Futbolcu Adı <span class="req">*</span></label>
+            <input type="text" id="player-name" value="" placeholder="Adını ve soyadını yaz (zorunlu)" required />
+            <small id="name-error" class="err-text hidden">Başlamak için futbolcu adını yazmalısın!</small>
+          </div>
+          <div class="form-group">
+            <label for="jersey-number">Forma Numarası</label>
+            <input type="number" id="jersey-number" min="1" max="99" value="10" oninput="updateCharacterPreview()" />
+          </div>
+          <div class="form-group" id="age-group">
+            <label for="player-age">Başlangıç Yaşı (Tek Oyunculu)</label>
+            <input type="number" id="player-age" min="16" max="38" value="17" />
+          </div>
+          <div class="form-group">
+            <label for="country-select">Ülke</label>
+            <select id="country-select" onchange="onCountryChange()"></select>
+          </div>
+          <div class="form-group">
+            <label for="league-select">Lig</label>
+            <select id="league-select" onchange="onLeagueChange()"></select>
+          </div>
+          <div class="form-group">
+            <label for="team-select">Başlangıç Takımı</label>
+            <select id="team-select" onchange="applyTeamKit()"></select>
+          </div>
+        </div>
+
+        <h3 class="section-title">Görünüm Özelleştirme</h3>
+        <div class="form-grid three-col">
+          <div class="form-group"><label for="skin-color">Ten Rengi</label><input type="color" id="skin-color" value="#e0ac82" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group"><label for="hair-color">Saç Rengi</label><input type="color" id="hair-color" value="#241914" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group"><label for="eye-color">Göz Rengi</label><input type="color" id="eye-color" value="#3b2616" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group"><label for="kit-primary">Forma Ana</label><input type="color" id="kit-primary" value="#1d56b8" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group"><label for="kit-secondary">Forma Çizgi</label><input type="color" id="kit-secondary" value="#f8fafc" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group">
+            <label for="kit-pattern">Forma Deseni</label>
+            <select id="kit-pattern" onchange="updateCharacterPreview()">
+              <option value="stripes">Çubuklu</option>
+              <option value="halves">Parçalı</option>
+              <option value="sash">Çapraz Kuşaklı</option>
+              <option value="solid">Düz</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="shorts-color">Şort & Çorap</label><input type="color" id="shorts-color" value="#0f172a" oninput="updateCharacterPreview()" /></div>
+          <div class="form-group"><label for="boot-color">Krampon</label><input type="color" id="boot-color" value="#d9f94e" oninput="updateCharacterPreview()" /></div>
+        </div>
+
+        <button class="btn-primary btn-large" onclick="startGame()">Kariyere Başla 🚀</button>
+      </div>
+
+      <div class="preview-panel glass">
+        <h3 class="section-title">Futbolcun</h3>
+        <div id="char-preview-container" class="canvas-box"></div>
+        <p class="hint" id="kit-preview-label">Fareyle sürükleyip 360° döndürebilirsin.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4) ANA OYUN EKRANI -->
+  <div id="game-screen" class="screen">
+    <header class="topbar glass">
+      <div class="player-badge">
+        <strong id="hud-name">Oyuncu (#10)</strong>
+        <span id="hud-team">Takım • Türkiye</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill rating-pill">⭐ Reyting <b id="hud-rating">45</b></div>
+        <div class="stat-pill">🎂 Yaş <b id="hud-age">17</b></div>
+        <div class="stat-pill money-pill" id="hud-money-pill">
+          💰 <b id="hud-money">5.000 ₺</b>
+          <span id="money-float-anchor"></span>
+        </div>
+        <div class="stat-pill">👥 <b id="hud-fans">100</b></div>
+        <div class="stat-pill">📅 <b id="hud-date">1. Gün</b></div>
+        <div class="stat-pill">⚽ <b id="hud-match">0/32</b></div>
+      </div>
+      <div class="btn-group">
+        <button id="btn-music" class="btn-secondary btn-sm" onclick="toggleMusic()">🎵 Müzik: Açık</button>
+        <button class="btn-exit btn-sm" onclick="exitToMenu()">🚪 Çıkış</button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <nav class="sidebar glass">
+        <button class="nav-btn active" onclick="showTab('tab-match', this)">⚽ Maç & Fikstür</button>
+        <button class="nav-btn" onclick="showTab('tab-training', this)">🏋️ Antrenman</button>
+        <button class="nav-btn" onclick="showTab('tab-stadium', this)">🏟️ 3D Stadyum</button>
+        <button class="nav-btn" onclick="showTab('tab-sponsors', this)">🤝 Sponsorluklar</button>
+        <button class="nav-btn" onclick="showTab('tab-market', this)">🟡 Sarı Site</button>
+        <button class="nav-btn" onclick="showTab('tab-phone', this)">📱 Akıllı Telefon</button>
+        <button class="nav-btn" onclick="showTab('tab-love', this)">💍 Özel Hayat & Düğün</button>
+        <button class="nav-btn" onclick="showTab('tab-underground', this)">🎲 Bahis & Mafya</button>
+        <button class="nav-btn" onclick="showTab('tab-broadcast', this)">📺 Yayın İhalesi</button>
+        <button class="nav-btn" onclick="showTab('tab-chat', this)">💬 Online Sohbet</button>
+      </nav>
+
+      <section class="content-area">
+        <!-- MAÇ & FİKSTÜR -->
+        <div id="tab-match" class="tab-panel active">
+          <div class="page-head">
+            <h2>⚽ Maç Merkezi</h2>
+            <span class="badge-live" id="match-status-badge">STADYUM HAZIR</span>
+          </div>
+
+          <div class="card glass">
+            <div class="scoreboard">
+              <div class="sb-team blue">
+                <span class="sb-tag">EV</span>
+                <span id="match-blue-name">Senin Takımın</span>
+                <strong id="match-blue-score">0</strong>
+              </div>
+              <div class="sb-center">
+                <div class="sb-minute" id="match-minute">0'</div>
+                <small id="match-phase">Maç Öncesi</small>
+              </div>
+              <div class="sb-team red">
+                <strong id="match-red-score">0</strong>
+                <span id="match-red-name">Rakip</span>
+                <span class="sb-tag">DEP</span>
+              </div>
+            </div>
+
+            <div class="pitch-2d-wrap">
+              <canvas id="pitch-2d" width="760" height="230"></canvas>
+            </div>
+
+            <div class="momentum-labels">
+              <span>Senin Baskın (<b id="blue-pct">%50</b>)</span>
+              <span>Zorlu AI Baskısı (<b id="red-pct">%50</b>)</span>
+            </div>
+            <div class="click-bar-wrapper">
+              <div id="click-bar-blue" class="click-bar-blue" style="width:50%;"></div>
+              <div id="click-bar-red" class="click-bar-red" style="width:50%;"></div>
+            </div>
+
+            <div class="match-actions">
+              <button id="btn-start-match" class="btn-primary btn-lg" onclick="startMatch()">▶ Maçı Başlat (Düdük)</button>
+              <button id="btn-tap-match" class="btn-tap btn-lg" onclick="tapBall()" disabled>🔥 TIKLA & HÜCUM ET!</button>
+            </div>
+            <p id="anticheat-warn" class="anticheat-warn hidden"></p>
+
+            <div id="commentary-feed" class="commentary-feed">
+              <div class="comm-line">🎙️ Spiker: Top santrada, düdük bekleniyor...</div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <h3>📅 İleriki Maçlar (Fikstür)</h3>
+            <div id="fixture-list" class="fixture-list"></div>
+          </div>
+        </div>
+
+        <!-- ANTRENMAN -->
+        <div id="tab-training" class="tab-panel">
+          <h2>🏋️ Antrenman Merkezi</h2>
+          <div class="grid-cards">
+            <div class="card glass"><h3>⚡ Sprint & Hız</h3><p class="muted-text">5 sn • +450 ₺ • +1 Hız</p><button class="btn-primary train-btn" onclick="runTraining('Sprint', 450, 'pace', 1)">Başla</button></div>
+            <div class="card glass"><h3>🎯 Şut & Bitiricilik</h3><p class="muted-text">5 sn • +550 ₺ • +1 Şut</p><button class="btn-primary train-btn" onclick="runTraining('Şut', 550, 'shot', 1)">Başla</button></div>
+            <div class="card glass"><h3>🧠 Pas & Vizyon</h3><p class="muted-text">5 sn • +500 ₺ • +1 Pas</p><button class="btn-primary train-btn" onclick="runTraining('Pas', 500, 'pass', 1)">Başla</button></div>
+            <div class="card glass"><h3>🕺 Dripling</h3><p class="muted-text">5 sn • +520 ₺ • +1 Dripling</p><button class="btn-primary train-btn" onclick="runTraining('Dripling', 520, 'dribble', 1)">Başla</button></div>
+            <div class="card glass"><h3>🦅 Kafa Vuruşu</h3><p class="muted-text">5 sn • +480 ₺ • +1 Fizik</p><button class="btn-primary train-btn" onclick="runTraining('Kafa Vuruşu', 480, 'phys', 1)">Başla</button></div>
+            <div class="card glass"><h3>🌀 Frikik</h3><p class="muted-text">5 sn • +600 ₺ • +1 Şut</p><button class="btn-primary train-btn" onclick="runTraining('Frikik', 600, 'shot', 1)">Başla</button></div>
+            <div class="card glass"><h3>🛡️ Defans & Pres</h3><p class="muted-text">5 sn • +470 ₺ • +1 Defans</p><button class="btn-primary train-btn" onclick="runTraining('Defans', 470, 'def', 1)">Başla</button></div>
+            <div class="card glass"><h3>🫁 Kondisyon</h3><p class="muted-text">5 sn • +300 ₺ • +%25 Enerji</p><button class="btn-secondary train-btn" onclick="runTraining('Kondisyon', 300, 'stamina', 25)">Başla</button></div>
+          </div>
+          <div class="card glass">
+            <div class="cooldown-track"><div id="train-progress" class="cooldown-fill"></div></div>
+            <p id="train-status" class="info-note">Bir idman seç ve başla.</p>
+            <p class="muted-text">
+              Hız: <b id="tr-pace">45</b> | Şut: <b id="tr-shot">45</b> | Pas: <b id="tr-pass">45</b> |
+              Dripling: <b id="tr-drib">45</b> | Fizik: <b id="tr-phys">45</b> | Defans: <b id="tr-def">45</b> |
+              Kondisyon: <b id="tr-stam">%100</b>
+            </p>
+          </div>
+        </div>
+
+        <!-- 3D STADYUM -->
+        <div id="tab-stadium" class="tab-panel">
+          <div class="page-head">
+            <h2>🏟️ 3D Stadyum Kompleksi</h2>
+            <span class="badge-gold" id="stadium-capacity-badge">2.500 Kişilik</span>
+          </div>
+          <div id="stadium-preview-container" class="canvas-box stadium-canvas"></div>
+          <div class="card glass stadium-controls">
+            <div>
+              <h3 id="stadium-name">Mahalle Sahası (Seviye 1/8)</h3>
+              <p class="muted-text">Köşe bayrakları, projektörler, skorbord, fileli kaleler ve çift katlı tribünler.</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn-secondary" onclick="toggleStadiumLight()">🌙 Gece / Gündüz</button>
+              <button class="btn-primary" onclick="upgradeStadium()">⬆️ Geliştir (<span id="stadium-cost">50.000</span> ₺)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SPONSORLUKLAR -->
+        <div id="tab-sponsors" class="tab-panel">
+          <div class="page-head">
+            <h2>🤝 Sponsorluk Anlaşmaları</h2>
+            <span class="badge-gold" id="active-sponsor-badge">Aktif: Yok</span>
+          </div>
+          <p class="muted-text" style="margin-bottom:12px;">
+            Aynı anda sadece <b>1 sponsorla</b> çalışabilirsin. Her anlaşmanın bir imza ücreti ve reyting şartı vardır.
+          </p>
+          <div id="sponsors-grid" class="grid-cards"></div>
+        </div>
+
+        <!-- SARI SİTE -->
+        <div id="tab-market" class="tab-panel">
+          <div class="sari-site-wrapper">
+            <div class="sari-header">
+              <div class="sari-logo">sarı<span>site</span></div>
+              <input type="text" id="market-search" class="sari-search" placeholder="Marka, model, ilçe ara..." oninput="renderMarket()" />
+              <div class="sari-balance">Cüzdan: <b id="sari-wallet">5.000 ₺</b></div>
+            </div>
+            <div class="sari-cats">
+              <button class="sari-cat active" onclick="filterMarket('Araba', this)">🚗 Vasıta (30)</button>
+              <button class="sari-cat" onclick="filterMarket('Motor', this)">🏍️ Motosiklet (30)</button>
+              <button class="sari-cat" onclick="filterMarket('Ev', this)">🏠 Emlak (30)</button>
+              <button class="sari-cat" onclick="filterMarket('Arsa', this)">🗺️ Arsa (30)</button>
+            </div>
+            <div class="sari-list" id="market-list"></div>
+          </div>
+        </div>
+
+        <!-- AKILLI TELEFON -->
+        <div id="tab-phone" class="tab-panel">
+          <h2>📱 Akıllı Telefon</h2>
+          <div class="phone-stage">
+            <div class="smart-phone">
+              <div class="smart-status-bar">
+                <span id="phone-clock">18:05</span>
+                <div class="dynamic-island"></div>
+                <span>5G 🔋96%</span>
+              </div>
+              <div class="smart-screen">
+                <div id="phone-app-home" class="phone-app active">
+                  <div class="phone-hero-widget">
+                    <small>TOPLAM BAKİYE</small>
+                    <h3 id="phone-wallet">5.000 ₺</h3>
+                    <span id="phone-team-tag">Takım • Türkiye</span>
+                  </div>
+                  <div class="app-grid">
+                    <button class="app-icon" onclick="openPhoneApp('instafut')"><span class="icon-bg ig">📸</span><small>InstaFut</small></button>
+                    <button class="app-icon" onclick="openPhoneApp('career')"><span class="icon-bg cr">🏆</span><small>Kariyer</small></button>
+                    <button class="app-icon" onclick="openPhoneApp('bank')"><span class="icon-bg bk">💳</span><small>Banka</small></button>
+                    <button class="app-icon" onclick="openPhoneApp('assets')"><span class="icon-bg as">🏠</span><small>Varlıklar</small></button>
+                  </div>
+                </div>
+                <div id="phone-app-instafut" class="phone-app">
+                  <div class="app-header"><button class="app-back" onclick="openPhoneApp('home')">←</button><strong>InstaFut</strong><span></span></div>
+                  <div class="insta-mini-profile">
+                    <div class="insta-avatar">⚽</div>
+                    <div>
+                      <strong id="insta-handle">@oyuncu</strong>
+                      <div class="insta-stats-row"><span><b id="insta-post-count">0</b> Gönderi</span><span><b id="insta-followers">100</b> Takipçi</span></div>
+                    </div>
+                  </div>
+                  <div class="insta-edit-row">
+                    <input type="text" id="insta-handle-input" placeholder="Yeni @kullanıcıadı" />
+                    <button class="btn-secondary btn-sm" onclick="updateInstaHandle()">Kaydet</button>
+                  </div>
+                  <div class="insta-compose">
+                    <input type="text" id="insta-caption" placeholder="Fotoğraf veya durum paylaş..." />
+                    <button class="btn-primary btn-sm" onclick="publishInstaPost()">Paylaş</button>
+                  </div>
+                  <div id="insta-feed" class="insta-feed"><div class="muted-text" style="text-align:center;padding:12px;">Henüz gönderi yok.</div></div>
+                </div>
+                <div id="phone-app-career" class="phone-app">
+                  <div class="app-header"><button class="app-back" onclick="openPhoneApp('home')">←</button><strong>Kariyer & TFF</strong><span></span></div>
+                  <div class="phone-card"><p>Gol: <b id="stat-goals">0</b> • Asist: <b id="stat-assists">0</b></p><p>Maç: <b id="stat-matches">0</b> / 32</p></div>
+                  <div class="phone-card" id="own-team-card">
+                    <h4>🏛️ Kendi Takımını Kur</h4>
+                    <p class="muted-text">Tek oyunculu • 35+ yaş • 2.000.000 ₺</p>
+                    <button class="btn-primary btn-sm" onclick="createOwnTeam()">Başvuru Yap</button>
+                    <p id="tff-status" class="info-note"></p>
+                  </div>
+                  <div class="phone-card">
+                    <h4>👔 Teknik Direktörlük (40 Yaş)</h4>
+                    <p class="muted-text">3 reddetme hakkın vardır.</p>
+                    <button class="btn-secondary btn-sm" onclick="simulateManagerOffer()">Teklifleri Gör</button>
+                  </div>
+                </div>
+                <div id="phone-app-bank" class="phone-app">
+                  <div class="app-header"><button class="app-back" onclick="openPhoneApp('home')">←</button><strong>FutbolBank</strong><span></span></div>
+                  <div class="phone-card"><small>Güncel Bakiye</small><h3 id="bank-balance">5.000 ₺</h3></div>
+                  <div class="phone-card"><h4>Son İşlemler</h4><div id="bank-history" class="muted-text">Henüz işlem yok.</div></div>
+                </div>
+                <div id="phone-app-assets" class="phone-app">
+                  <div class="app-header"><button class="app-back" onclick="openPhoneApp('home')">←</button><strong>Mal Varlığım</strong><span></span></div>
+                  <div class="phone-card"><div id="owned-assets" class="muted-text">Henüz bir şey almadın.</div></div>
+                </div>
+              </div>
+              <button class="home-indicator-btn" onclick="openPhoneApp('home')"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ÖZEL HAYAT & DÜĞÜN -->
+        <div id="tab-love" class="tab-panel">
+          <h2>💍 Özel Hayat, Hediyeler & Düğün</h2>
+          <div class="love-pills">
+            <div class="love-pill">Durum: <b id="love-status">Bekar</b></div>
+            <div class="love-pill">Partner: <b id="love-partner">Yok</b></div>
+            <div class="love-pill">Aşk Puanı: <b id="love-score">0 / 100</b></div>
+          </div>
+
+          <div class="card glass">
+            <div class="cooldown-track"><div id="love-bar" class="cooldown-fill love-fill" style="width:0%;"></div></div>
+            <div class="btn-group">
+              <button class="btn-secondary" onclick="goOnDate()">🍽️ Akşam Yemeği (1.500 ₺)</button>
+              <button class="btn-danger" onclick="proposeMarriage()">💍 Evlilik Teklif Et (%30 Red)</button>
+              <button class="btn-exit" onclick="breakUp()">💔 Ayrıl</button>
+            </div>
+            <p id="love-log" class="info-note">Aşağıdan tanışmak istediğin kişiyi seç!</p>
+          </div>
+
+          <h3 class="section-title">👋 Tanışabileceğin Kişiler</h3>
+          <div id="candidates-grid" class="grid-cards"></div>
+
+          <h3 class="section-title">🎊 Düğün Organizasyonları</h3>
+          <div id="wedding-grid" class="grid-cards"></div>
+
+          <h3 class="section-title">🎁 Hediye Kataloğu (16 Çeşit)</h3>
+          <div class="sari-cats" style="background:transparent;border:none;padding:0 0 10px 0;">
+            <button class="sari-cat gift-cat active" onclick="filterGifts('Gül', this)">🌹 Gül Paketleri (4)</button>
+            <button class="sari-cat gift-cat" onclick="filterGifts('Parfüm', this)">🧴 Lüks Parfüm (4)</button>
+            <button class="sari-cat gift-cat" onclick="filterGifts('Çanta', this)">👜 Tasarım Çanta (4)</button>
+            <button class="sari-cat gift-cat" onclick="filterGifts('Yüzük', this)">💍 Tektaş Yüzük (4)</button>
+          </div>
+          <div id="gifts-grid" class="grid-cards"></div>
+        </div>
+
+        <!-- BAHİS & MAFYA -->
+        <div id="tab-underground" class="tab-panel">
+          <h2>🎲 Bahis Oyunları, Mafya & Spor Şube</h2>
+          <div class="grid-cards">
+            <div class="card glass dice-card">
+              <h3>🎲 1) Zar Bahsi</h3>
+              <p class="how-to"><b>Nasıl oynanır?</b> <b>4, 5 veya 6</b> gelirse yatırdığın kadar kazanırsın.</p>
+              <div class="dice-box"><div id="dice-el" class="dice">🎲</div></div>
+              <input type="number" id="bet-amount" value="2000" min="500" step="500" />
+              <button class="btn-primary" onclick="placeBet()">Zar At</button>
+              <p id="bet-result" class="info-note"></p>
+            </div>
+            <div class="card glass dice-card">
+              <h3>🪙 2) Yazı - Tura</h3>
+              <p class="how-to"><b>Nasıl oynanır?</b> <b>Yazı</b> veya <b>Tura</b> seç. Tutturursan kazanırsın.</p>
+              <input type="number" id="coin-amount" value="1500" min="500" step="500" />
+              <div class="btn-group" style="justify-content:center;margin-top:8px;">
+                <button class="btn-secondary" onclick="playCoinFlip('Yazı')">Yazı</button>
+                <button class="btn-secondary" onclick="playCoinFlip('Tura')">Tura</button>
+              </div>
+              <p id="coin-result" class="info-note"></p>
+            </div>
+            <div class="card glass dice-card">
+              <h3>🥅 3) Penaltı Bahsi</h3>
+              <p class="how-to"><b>Nasıl oynanır?</b> Köşe seç, kaleci farklı köşeye atlarsa kazanırsın.</p>
+              <input type="number" id="pen-amount" value="3000" min="500" step="500" />
+              <div class="btn-group" style="justify-content:center;margin-top:8px;">
+                <button class="btn-primary" onclick="playPenalty('Sol')">Sol</button>
+                <button class="btn-primary" onclick="playPenalty('Orta')">Orta</button>
+                <button class="btn-primary" onclick="playPenalty('Sağ')">Sağ</button>
+              </div>
+              <p id="pen-result" class="info-note"></p>
+            </div>
+            <div class="card glass dice-card">
+              <h3>🃏 4) Kart Rengi</h3>
+              <p class="how-to"><b>Nasıl oynanır?</b> Kartın <b>Kırmızı</b> mı <b>Siyah</b> mı çıkacağını tahmin et.</p>
+              <input type="number" id="card-amount" value="2000" min="500" step="500" />
+              <div class="btn-group" style="justify-content:center;margin-top:8px;">
+                <button class="btn-danger" onclick="playCardBet('Kırmızı')">Kırmızı</button>
+                <button class="btn-secondary" onclick="playCardBet('Siyah')">Siyah</button>
+              </div>
+              <p id="card-result" class="info-note"></p>
+            </div>
+          </div>
+          <div class="card glass">
+            <h3>🕴️ Mafya İletişimi (22+ Yaş)</h3>
+            <p class="muted-text">22 yaşından önce mafya seninle görüşmez.</p>
+            <button class="btn-danger" onclick="requestMafiaContact()">Mafya Teklifini Kontrol Et</button>
+            <div id="mafia-offer-box" class="mafia-offer hidden">
+              <p id="mafia-offer-text"></p>
+              <div class="btn-group">
+                <button class="btn-danger" onclick="acceptMafiaOffer()">Kabul Et</button>
+                <button class="btn-secondary" onclick="rejectMafiaOffer()">Reddet</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- YAYIN İHALESİ -->
+        <div id="tab-broadcast" class="tab-panel">
+          <h2>📺 Canlı Yayın İhalesi (Ortak Sunucu)</h2>
+          <div class="card glass auction-hero">
+            <div>
+              <span class="muted-text">En Yüksek Teklif:</span>
+              <h3 id="auction-leader">Fikret katı TV — 120.000.000 ₺</h3>
+            </div>
+            <div class="btn-group">
+              <input type="number" id="custom-bid-input" placeholder="Teklifini yaz (₺)" min="1000000" step="1000000" />
+              <button class="btn-primary" onclick="submitCustomBid()">Teklif Ver</button>
+            </div>
+          </div>
+          <div class="card glass">
+            <h3>👥 İhaleye Katılan Kanallar & Oyuncular</h3>
+            <div id="broadcast-channels" class="grid-cards"></div>
+          </div>
+        </div>
+
+        <!-- ONLINE SOHBET -->
+        <div id="tab-chat" class="tab-panel">
+          <div class="page-head">
+            <h2>💬 Global Oyuncu Sohbeti (Ortak Sunucu)</h2>
+            <span class="badge-live">🟢 <b id="online-count">1</b> Çevrimiçi</span>
+          </div>
+          <div class="chat-rooms">
+            <button class="room-btn active" onclick="switchChatRoom('Genel', this)">#Genel</button>
+            <button class="room-btn" onclick="switchChatRoom('Transfer', this)">#Transfer</button>
+            <button class="room-btn" onclick="switchChatRoom('Maç', this)">#Maç</button>
+          </div>
+          <div id="chat-messages" class="chat-box glass"></div>
+          <div class="emoji-bar">
+            <button onclick="addEmoji('⚽')">⚽</button>
+            <button onclick="addEmoji('🔥')">🔥</button>
+            <button onclick="addEmoji('😂')">😂</button>
+            <button onclick="addEmoji('🏆')">🏆</button>
+            <button onclick="addEmoji('💰')">💰</button>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Mesajını yaz..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button class="btn-primary" onclick="sendChat()">Gönder</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 5 MAÇ POPUP -->
+  <div id="media-modal" class="modal-overlay hidden">
+    <div class="modal-card glass">
+      <div class="modal-badge">📰 SPOR BASINI RAPORU</div>
+      <h2 id="media-modal-title">5 Maçlık Değerlendirme</h2>
+      <p id="media-modal-body" class="modal-body"></p>
+      <div class="modal-stats" id="media-modal-stats"></div>
+      <button class="btn-primary btn-large" onclick="closeMediaModal()">Tamam</button>
+    </div>
+  </div>
+
+  <div class="broadcast-signature">Yayın Kurulu: Fikret katı</div>
+  <script src="script.js"></script>
 </body>
 </html>
