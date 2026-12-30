@@ -7,44 +7,85 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>⚽ IHL Career</h1>
-  <p id="cihaz"></p>
+  <canvas id="arka"></canvas>
+  <main>
+    <h1>⚽ IHL CAREER</h1>
 
-  <section id="giris">
-    <button id="googleBtn">Google ile giriş yap</button>
-  </section>
+    <section id="giris" class="kart">
+      <div class="top">⚽</div>
+      <button id="googleBtn">Google ile giriş yap</button>
+    </section>
 
-  <section id="olustur" hidden>
-    <h2>Futbolcunu oluştur</h2>
-    <div id="uc"></div>
-    <label>İsim <input id="isim" maxlength="20"></label>
-    <label>Forma no <input id="no" type="number" min="1" max="99" value="10"></label>
-    <label>Yaş (tek oyunculu) <input id="yas" type="number" min="15" max="34" value="16"></label>
-    <label>Ten <input id="ten" type="color" value="#d9a066"></label>
-    <label>Saç <input id="sac" type="color" value="#2b1b0e"></label>
-    <label>Göz <input id="goz" type="color" value="#2e7dff"></label>
-    <label>Forma <input id="forma" type="color" value="#e30a17"></label>
-    <label>Krampon <input id="krampon" type="color" value="#ffee00"></label>
-    <label>Boy (cm) <input id="boy" type="range" min="160" max="200" value="178"></label>
-    <label>Ülke <select id="ulke"></select></label>
-    <label>Altyapı takımı <select id="takim"></select></label>
-    <button id="basla">Kariyere başla</button>
-  </section>
+    <section id="adEkrani" class="kart" hidden>
+      <h2>Futbolcunun adı ne?</h2>
+      <input id="isim" maxlength="20">
+      <button id="adBtn">Devam ➜</button>
+    </section>
 
-  <section id="kariyer" hidden>
-    <h2 id="baslik"></h2>
-    <div id="bilgi"></div>
-    <div id="haber"></div>
-    <div id="mac" hidden>
-      <h3 id="skor"></h3>
-      <div id="bar"><div id="mavi"></div></div>
-      <button id="vur">BAS! ⚡</button>
-    </div>
-    <p id="mesaj"></p>
-    <button id="oyna">Maçı başlat</button>
-  </section>
+    <section id="menu" class="kart" hidden>
+      <h2 id="selam"></h2>
+      <button id="tek">👤 Tek Oyunculu</button>
+      <button id="cok" class="mor">🌍 Çok Oyunculu</button>
+    </section>
 
+    <section id="olustur" class="kart" hidden>
+      <h2>Futbolcunu tasarla</h2>
+      <div id="uc"></div>
+      <div class="izgara">
+        <label>Ten <input id="ten" type="color" value="#d9a066"></label>
+        <label>Saç <input id="sac" type="color" value="#2b1b0e"></label>
+        <label>Göz <input id="goz" type="color" value="#2e7dff"></label>
+        <label>Forma <input id="forma" type="color" value="#e30a17"></label>
+        <label>Krampon <input id="krampon" type="color" value="#ffee00"></label>
+        <label>Boy <input id="boy" type="range" min="160" max="200" value="178"></label>
+        <label>Forma no <input id="no" type="number" min="1" max="99" value="10"></label>
+        <label>Yaş <input id="yas" type="number" min="15" max="34" value="16"></label>
+        <label>Mevki <select id="mevki"></select></label>
+        <label>Ülke <select id="ulke"></select></label>
+        <label>Takım <select id="takim"></select></label>
+      </div>
+      <button id="basla">Kariyere başla 🚀</button>
+    </section>
+
+    <section id="kariyer" class="kart" hidden>
+      <h2 id="baslik"></h2>
+      <div id="sahip"></div>
+      <div id="bilgi" class="izgara"></div>
+      <div id="haber"></div>
+      <div id="teklif" class="satir"></div>
+      <div id="mac" hidden>
+        <h3 id="skor"></h3>
+        <div id="bar"><div id="mavi"></div><span id="topcuk">⚽</span></div>
+        <button id="vur">BAS! ⚡</button>
+      </div>
+      <p id="mesaj"></p>
+      <button id="oyna">▶ Maçı başlat</button>
+      <div class="satir">
+        <button id="antrenman">🏋️ Antrenman</button>
+        <button id="dinlen">😴 Dinlen</button>
+        <button id="gece" class="mor">🌃 Gece hayatı</button>
+      </div>
+      <h3>🛒 Mağaza</h3>
+      <div id="magaza" class="satir"></div>
+      <h3>🏆 Puan durumu</h3>
+      <table id="tablo"></table>
+      <button id="don" class="mor">Ana menü</button>
+    </section>
+
+    <section id="lobi" class="kart" hidden>
+      <h2>🌍 Altyapı lobisi</h2>
+      <select id="lTakim"></select>
+      <div id="yerler" class="satir"></div>
+      <div id="mesajlar"></div>
+      <input id="yazi" maxlength="100" placeholder="Mesaj yaz">
+      <button id="gonder">Gönder</button>
+      <button id="lDon" class="mor">Ana menü</button>
+    </section>
+  </main>
+  <div id="gol">GOOOL!</div>
   <footer>Yayın Kurulu: Fikret Katı</footer>
+  <script src="arkaplan.js"></script>
   <script type="module" src="oyun.js"></script>
+  <script type="module" src="online.js"></script>
 </body>
 </html>
